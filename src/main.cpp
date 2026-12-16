@@ -23,6 +23,7 @@ void printUsage(const char* programName) {
         << "  -l <folder>               Logs folder (default: logs)\n"
         << "  -u <useCase>              MuJoCo use case (default: 'hopper')\n"
         << "  -x <xmlFile>              MuJoCo XML file (default: 'mujoco_models/<usecase>.xml'\n"
+        << "  -t <nbThreads>            Number of threads (default: value of the parameter file)\n"
         << "  -g <saveAllGenDotFiles>   Save all generation DOT files, can be expensive for memory on long trainings (1 or 0, default: 1)\n"
         << "  -d <descriptorTypeStr>    Descriptor types: 'ActionValues', 'NbInstr', 'FeetContact' (default: '', is tournament selection).\nMultiple can be used if seperated by comme like 'ActionValues,NbInstr'\n"
         << "  -r <reproduceResults>     Reproduce TELO results: overrides nbActionEdgeInit, nbGenerations and stepValidation of the parameter file (1 or 0, default: 1)\n"
@@ -152,6 +153,7 @@ int main(int argc, char ** argv) {
 	size_t sizeCVT = 1000;
 	bool isSizeCVTGiven = false;
 	size_t nbNeighborsNovelty = 10;
+	size_t nbThreads = 0; // 0: use the value of the parameter file
 
 	static struct option long_options[] = {
 		{"cvt",      required_argument, 0,  6 },
@@ -166,7 +168,7 @@ int main(int argc, char ** argv) {
 	strcpy(usecase, "hopper");
     strcpy(xmlFile, "none");
 	int long_index = 0;
-	while((option = getopt_long(argc, argv, "s:p:l:u:x:a:g:d:r:h", long_options, &long_index)) != -1){
+	while((option = getopt_long(argc, argv, "s:p:l:u:x:a:g:d:r:t:h", long_options, &long_index)) != -1){
 		switch (option) {
 			case 's': seed= atoi(optarg); break;
 			case 'p': strcpy(paramFile, optarg); break;
@@ -177,6 +179,7 @@ int main(int argc, char ** argv) {
 			case 'g': saveAllGenerationsDots = atoi(optarg); break;
 			case 'd': descriptorTypeStr = optarg; break;
 			case 'r': reproducingTeloResults = atoi(optarg); break;
+			case 't': nbThreads = atoi(optarg); break;
 			case 'h': printUsage(argv[0]); return 0;
 			case 6: useCVT = atoi(optarg); break;                 // --cvt
 			case 7: sizeCVT = atoi(optarg); isSizeCVTGiven = true; break; // --scvt
@@ -236,6 +239,7 @@ int main(int argc, char ** argv) {
 	// Loads them from the file params.json
 	Learn::LearningParameters params;
 	File::ParametersParser::loadParametersFromJson(paramFile, params);
+	if(nbThreads > 0) params.nbThreads = nbThreads;
 
 	// Using a descriptor means using MAP-Elites, unless the parameter file asks for another mode (like NSLC)
 	if(descriptorTypeStr != "" && descriptorTypeStr != "None" && params.selection._selectionMode == "tournament") {

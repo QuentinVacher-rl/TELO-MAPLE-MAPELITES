@@ -92,6 +92,11 @@ if(${RENDERING})
 	find_package(OpenGL REQUIRED)
 	
 	find_package(X11 REQUIRED)
+
+	find_package(glfw3 QUIET)
+	if(NOT glfw3_FOUND)
+		message(FATAL_ERROR "GLFW not found, it is needed by renderMujoco. On Ubuntu: sudo apt install libglfw3-dev. To build only the training: cmake -DRENDERING=OFF ..")
+	endif()
 endif()
 
 
@@ -149,7 +154,7 @@ if(${RENDERING})
 	# Lien des bibliothèques
 	target_link_libraries(${RENDER_NAME} 
 		mujoco210 
-		glfw3 
+		glfw 
 		${GLEW_LIBRARIES} 
 		${OPENGL_LIBRARIES} 
 		${GEGELATI_LIBRARIES}  

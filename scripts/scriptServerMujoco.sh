@@ -1,25 +1,23 @@
 #!/bin/bash
+# Start the VcXsrv display server from WSL (only for Windows with WSL).
+# Then run "export DISPLAY=:0" in your terminal: a script cannot do it for you.
 
+set -e
 
-# Récupérer le répertoire où se trouve le script (sous forme WSL)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+CONFIG="$SCRIPT_DIR/config.xlaunch"
 
-# Convertir le chemin du fichier config.xlaunch en chemin Windows
-CONFIG_XLAUNCH_WIN_PATH=$(wslpath -w "$SCRIPT_DIR/config.xlaunch")
+if ! command -v wslpath > /dev/null; then
+    echo "Error: this script only works on WSL. On Linux, your existing display is used."
+    exit 1
+fi
 
-# Vérifier si le fichier config.xlaunch existe
-if [ -f "$SCRIPT_DIR/config.xlaunch" ]; then
-    echo "Launching VcXsrv with config.xlaunch..."
-    # Exécuter le fichier .xlaunch avec vcxsrv (chemin Windows)
-    cmd.exe /c "$CONFIG_XLAUNCH_WIN_PATH"
-else
+if [ ! -f "$CONFIG" ]; then
     echo "Error: config.xlaunch not found in the script's directory."
     exit 1
 fi
 
-# Exporter la variable DISPLAY
-export DISPLAY=:0
-echo "DISPLAY set to :0 with export DISPLAY=:0"
+echo "Launching VcXsrv with config.xlaunch..."
+cmd.exe /c "$(wslpath -w "$CONFIG")"
 
-# Message indiquant que le script est terminé
-echo "X server launched and DISPLAY is set."
+echo "X server launched. Now run: export DISPLAY=:0"
