@@ -188,20 +188,20 @@ void printUsage(const char* programName) {
         << "  -u <useCase>              MuJoCo use case (default: 'hopper')\n"
         << "  -x <xmlFile>              MuJoCo XML file (default: 'mujoco_models/<usecase>.xml'\n"
         << "  -v <speedRender>          Type of render: 0-default speed, 1-fast speed, 2-no visual(so super fast!) (default: 0)\n"
-        << "  -z <cameraFixed>          Camera is fixed on the agent by default (default: true)\n"
+        << "  -z <cameraFixed>          Camera is fixed on the agent by default (1 or 0, default: 1)\n"
         << "  -f <pathVideo>            Save the render video if a folder path is given (default: '')\n"
-        << "  -c <genCode>              Generate C code of the individual, used notably for interpretability (default: 'false')\n"
-        << "  -d <printData>            Generate a csv file of the action/states values of the episode (default: 'false')\n"
+        << "  -c <genCode>              Generate C code of the individual, used notably for interpretability (1 or 0, default: 0)\n"
+        << "  -e <printData>            Generate a csv file of the action/states values of the episode (1 or 0, default: 0)\n"
         << "  -h                        Display this help message\n";
 }
 
 int main(int argc, char ** argv) {
     
     char option;
-	char dotPath[150];
-    char paramFile[150];
+	char dotPath[1500];
+    char paramFile[1500];
     bool isRenderVideoSaved = false;
-    char pathRenderVideo[150];
+    char pathRenderVideo[1500];
 	char xmlFile[150];
 	char usecase[150];
     uint64_t seed=0;
@@ -215,7 +215,7 @@ int main(int argc, char ** argv) {
     strcpy(pathRenderVideo, "");
 	strcpy(usecase, "hopper");
     strcpy(xmlFile, "none");
-    while((option = getopt(argc, argv, "d:s:p:u:x:v:z:f:c:e:h:")) != -1){
+    while((option = getopt(argc, argv, "d:s:p:u:x:v:z:f:c:e:h")) != -1){
         switch (option) {
             case 'd': strcpy(dotPath, optarg); break;
             case 's': seed= atoi(optarg); break;

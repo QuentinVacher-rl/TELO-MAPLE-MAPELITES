@@ -23,11 +23,11 @@ void printUsage(const char* programName) {
         << "  -l <folder>               Logs folder (default: logs)\n"
         << "  -u <useCase>              MuJoCo use case (default: 'hopper')\n"
         << "  -x <xmlFile>              MuJoCo XML file (default: 'mujoco_models/<usecase>.xml'\n"
-        << "  -g <saveAllGenDotFiles>   Save all generation DOT files, can be expensive for memory on long trainings (default: true)\n"
+        << "  -g <saveAllGenDotFiles>   Save all generation DOT files, can be expensive for memory on long trainings (1 or 0, default: 1)\n"
         << "  -d <descriptorTypeStr>    Descriptor types: 'ActionValues', 'NbInstr', 'FeetContact' (default: '', is tournament selection).\nMultiple can be used if seperated by comme like 'ActionValues,NbInstr'\n"
-        << "  -r <reproduceResults>     Reproduce TELO results (default: true)\n"
-        << "  --cvt <useCVT>            Use CVT Map-Elites (default: true)\n"
-        << "  --scvt <sizeCVT>          CVT archive size (default: 1000)\n"
+        << "  -r <reproduceResults>     Reproduce TELO results: overrides nbActionEdgeInit, nbGenerations and stepValidation of the parameter file (1 or 0, default: 1)\n"
+        << "  --cvt <useCVT>            Use CVT Map-Elites (1 or 0, default: 1)\n"
+        << "  --scvt <sizeCVT>          CVT archive size (default: 1000, or 3000 for ant and 5000 for humanoid when reproducing TELO results)\n"
         << "  --neighbors <nbNeighbors> Number of neighbors allowed when using NoveltySearch with/without Local Competition (default: 10)\n"
         << "  -a <archiveValues>        Archive values if not using CVT\n"
         << "  -h, --help                Display this help message\n";
@@ -150,12 +150,13 @@ int main(int argc, char ** argv) {
 	std::string archiveValuesStr = "";
 	std::string descriptorTypeStr = "None";
 	size_t sizeCVT = 1000;
+	bool isSizeCVTGiven = false;
 	size_t nbNeighborsNovelty = 10;
 
 	static struct option long_options[] = {
 		{"cvt",      required_argument, 0,  6 },
 		{"scvt",      required_argument, 0,  7 },
-		{"help",      required_argument, 0,  8 },
+		{"help",      no_argument, 0,  8 },
 		{"neighbors",      required_argument, 0,  9 },
 		{0, 0, 0, 0}
 	};
@@ -165,7 +166,7 @@ int main(int argc, char ** argv) {
 	strcpy(usecase, "hopper");
     strcpy(xmlFile, "none");
 	int long_index = 0;
-	while((option = getopt_long(argc, argv, "s:p:l:u:x:a:g:d:r:h:", long_options, &long_index)) != -1){
+	while((option = getopt_long(argc, argv, "s:p:l:u:x:a:g:d:r:h", long_options, &long_index)) != -1){
 		switch (option) {
 			case 's': seed= atoi(optarg); break;
 			case 'p': strcpy(paramFile, optarg); break;
@@ -175,10 +176,10 @@ int main(int argc, char ** argv) {
 			case 'a': archiveValuesStr = optarg; break;
 			case 'g': saveAllGenerationsDots = atoi(optarg); break;
 			case 'd': descriptorTypeStr = optarg; break;
-			case 'r': reproducingTeloResults = optarg; break;
+			case 'r': reproducingTeloResults = atoi(optarg); break;
 			case 'h': printUsage(argv[0]); return 0;
 			case 6: useCVT = atoi(optarg); break;                 // --cvt
-			case 7: sizeCVT = atoi(optarg); break;                // --scvt
+			case 7: sizeCVT = atoi(optarg); isSizeCVTGiven = true; break; // --scvt
 			case 8: printUsage(argv[0]); return 0;                // --help
 			case 9: nbNeighborsNovelty = atoi(optarg); break;     // --neighbors
 			default:
@@ -236,10 +237,16 @@ int main(int argc, char ** argv) {
 	Learn::LearningParameters params;
 	File::ParametersParser::loadParametersFromJson(paramFile, params);
 
+	// Using a descriptor means using MAP-Elites, unless the parameter file asks for another mode (like NSLC)
+	if(descriptorTypeStr != "" && descriptorTypeStr != "None" && params.selection._selectionMode == "tournament") {
+		params.selection._selectionMode = "mapElites";
+	}
+
 	if(reproducingTeloResults) {
-		if(descriptorTypeStr != "" && descriptorTypeStr != "None") {
-			//params.selection._selectionMode = "mapElites";
-		}
+		const auto fileNbActionEdgeInit = params.mutation.tpg.nbActionEdgeInit;
+		const auto fileNbGenerations = params.nbGenerations;
+		const auto fileStepValidation = params.stepValidation;
+
 		if((strcmp(usecase, "hopper") == 0)) {
 			params.mutation.tpg.nbActionEdgeInit = 3;
 			params.nbGenerations = 2000;
@@ -252,11 +259,24 @@ int main(int argc, char ** argv) {
 			params.mutation.tpg.nbActionEdgeInit = 8;
 			params.nbGenerations = 5000;
 			params.stepValidation = 100;
+			if(!isSizeCVTGiven) sizeCVT = 3000;
 		} else if (strcmp(usecase, "humanoid") == 0) {
 			params.mutation.tpg.nbActionEdgeInit = 17;
 			params.nbGenerations = 10000;
 			params.stepValidation = 200;
+			if(!isSizeCVTGiven) sizeCVT = 5000;
 		}
+
+		// Warn about each value of the parameter file that is not used
+		auto warnOverride = [](const char* name, auto fileValue, auto usedValue) {
+			if(fileValue != usedValue) {
+				std::cout << "WARNING: " << name << " = " << fileValue << " in the parameter file is replaced by "
+						  << usedValue << " to reproduce the TELO results (use -r 0 to keep the file value)" << std::endl;
+			}
+		};
+		warnOverride("nbActionEdgeInit", fileNbActionEdgeInit, params.mutation.tpg.nbActionEdgeInit);
+		warnOverride("nbGenerations", fileNbGenerations, params.nbGenerations);
+		warnOverride("stepValidation", fileStepValidation, params.stepValidation);
 	}
 
 	// Export parameters before starting training.
