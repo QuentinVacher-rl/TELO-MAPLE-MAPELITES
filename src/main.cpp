@@ -250,6 +250,7 @@ int main(int argc, char ** argv) {
 		const auto fileNbActionEdgeInit = params.mutation.tpg.nbActionEdgeInit;
 		const auto fileNbGenerations = params.nbGenerations;
 		const auto fileStepValidation = params.stepValidation;
+		nbNeighborsNovelty = 20;
 
 		if((strcmp(usecase, "hopper") == 0)) {
 			params.mutation.tpg.nbActionEdgeInit = 3;

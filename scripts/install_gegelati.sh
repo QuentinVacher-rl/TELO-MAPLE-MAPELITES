@@ -17,7 +17,7 @@ sed -i "s#selector/NoveltySearch.h#selector/noveltySearch.h#" gegelatilib/src/se
 echo "Installing Gegelati library"
 
 cd bin
-cmake -DCODE_GEN=ON -DSKIP_DOXYGEN_BUILD=OFF -DBUILD_TESTING=OFF ..
+cmake -DCODE_GEN=ON -DSKIP_DOXYGEN_BUILD=ON -DBUILD_TESTING=OFF ..
 cmake --build . -j 10 
 
 cd ../../..
