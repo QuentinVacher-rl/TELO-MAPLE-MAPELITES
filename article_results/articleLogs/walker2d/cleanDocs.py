@@ -1,0 +1,33 @@
+
+import os
+
+# Dossier racine à parcourir
+racine = "articleLogs/walker2d/NSLC_FEET_CONTACT"
+
+step = 126
+
+# Parcours de tous les fichiers dans le dossier et sous-dossiers
+for dossier, sous_dossiers, fichiers in os.walk(racine):
+    for fichier in fichiers:
+        if fichier.endswith(".std"):
+            chemin_fichier = os.path.join(dossier, fichier)
+
+            # Lire le fichier
+            with open(chemin_fichier, "r", encoding="utf-8") as f:
+                lignes = f.readlines()
+
+            # Modifier les lignes
+            lignes_modifiees = []
+            for i, ligne in enumerate(lignes):
+                if i > 1 and len(ligne) > step:
+                    ligne_modifiee = ligne[:step] + " " + ligne[step:]
+                    lignes_modifiees.append(ligne_modifiee)
+                else:
+                    lignes_modifiees.append(ligne)
+            
+
+            # Sauvegarder les modifications
+            with open(chemin_fichier, "w", encoding="utf-8") as f:
+                f.writelines(lignes_modifiees)
+
+

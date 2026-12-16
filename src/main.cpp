@@ -28,6 +28,7 @@ void printUsage(const char* programName) {
         << "  -r <reproduceResults>     Reproduce TELO results (default: true)\n"
         << "  --cvt <useCVT>            Use CVT Map-Elites (default: true)\n"
         << "  --scvt <sizeCVT>          CVT archive size (default: 1000)\n"
+        << "  --neighbors <nbNeighbors> Number of neighbors allowed when using NoveltySearch with/without Local Competition (default: 10)\n"
         << "  -a <archiveValues>        Archive values if not using CVT\n"
         << "  -h, --help                Display this help message\n";
 }
@@ -149,11 +150,13 @@ int main(int argc, char ** argv) {
 	std::string archiveValuesStr = "";
 	std::string descriptorTypeStr = "None";
 	size_t sizeCVT = 1000;
+	size_t nbNeighborsNovelty = 10;
 
 	static struct option long_options[] = {
 		{"cvt",      required_argument, 0,  6 },
 		{"scvt",      required_argument, 0,  7 },
 		{"help",      required_argument, 0,  8 },
+		{"neighbors",      required_argument, 0,  9 },
 		{0, 0, 0, 0}
 	};
 
@@ -176,7 +179,8 @@ int main(int argc, char ** argv) {
 			case 'h': printUsage(argv[0]); return 0;
 			case 6: useCVT = atoi(optarg); break;                 // --cvt
 			case 7: sizeCVT = atoi(optarg); break;                // --scvt
-			case 8: printUsage(argv[0]); return 0;                // --scvt
+			case 8: printUsage(argv[0]); return 0;                // --help
+			case 9: nbNeighborsNovelty = atoi(optarg); break;     // --neighbors
 			default:
                 std::cerr
                     << "Error: invalid command-line option.\n\n";
@@ -234,7 +238,7 @@ int main(int argc, char ** argv) {
 
 	if(reproducingTeloResults) {
 		if(descriptorTypeStr != "" && descriptorTypeStr != "None") {
-			params.selection._selectionMode = "mapElites";
+			//params.selection._selectionMode = "mapElites";
 		}
 		if((strcmp(usecase, "hopper") == 0)) {
 			params.mutation.tpg.nbActionEdgeInit = 3;
@@ -329,6 +333,25 @@ int main(int argc, char ** argv) {
 			}
 		}
 		archives = mapElitesSelector->getMapElitesArchives();
+	}  else if (params.selection._selectionMode == "NSLC" || params.selection._selectionMode == "NoveltySearch") {
+
+
+		initializeArchiveParams(archiveDots, archiveStats, descriptors, descriptorTypeStr, std::string(logsFolder));
+		if(descriptors.size() > 1) {
+			throw std::runtime_error("Novelty search allows only one descriptor");
+		}
+		archiveDots.clear();
+		archiveStats.clear();
+
+		std::shared_ptr<Selector::Selector> selector = la.getSelector();
+		auto noveltySelector = std::dynamic_pointer_cast<Selector::NoveltySearch>(selector);
+		if(noveltySelector == nullptr){
+			throw std::runtime_error("selector should be noveltySelector (or NSLC)");
+		}
+		descriptors.at(0)->initDescriptor(*la.getTPGGraph(), *mujocoLE);
+		noveltySelector->setNbNeighbors(nbNeighborsNovelty);
+		noveltySelector->setDescriptor(descriptors.at(0));
+
 	}
 
 	std::cout << "LOGGING FOLDER " << logsFolder << std::endl;
@@ -351,9 +374,11 @@ int main(int argc, char ** argv) {
 			}
 		}
 
-
-
-	} else if(params.selection._selectionMode == "tournament"){
+	} else if(params.selection._selectionMode == "noveltySearch"){
+		std::cout<<" - NoveltySearch-based selection with " << descriptors[0]->getName() << " descriptor" << std::endl;
+	} else if(params.selection._selectionMode == "NSLC"){
+		std::cout<<" - NoveltySearch with Local Competition (NSLC)-based selection with " << descriptors[0]->getName() << " descriptor" << std::endl;
+	}  else if(params.selection._selectionMode == "tournament"){
 		std::cout<<" - TOURNAMENT SELECTION"<<std::endl;
 	} else {
 		std::cout<<" - TRUNCATION SELECTION"<<std::endl;
