@@ -35,13 +35,13 @@ The data used in the article is stored in the `article_results` folder and conta
 * `articleLogs`: raw training logs from the training of the five MuJoCo environments. The largest files, such as the raw archive logs, are not in this repository due to storage constraints, but are in `FullData.zip` (see [Full data](#full-data));
 * `exported_results`: results and figures used in the article;
 * `videoLabCompressed`: videos showing the behaviors achieved by MAPLE on the MuJoCo environments;
-* `_results.ipynb`: main notebook used to analyze the logs;
-* `_resultsMapArchive.ipynb`: secondary notebook specifically designed to map one archive into another (notably used in the appendix);
+* `results.ipynb`: notebook creating the figures and tables of the article from the CSV files;
+* `dataExtraction`: Python scripts creating the CSV files from the logs;
 * `data.csv`: main data extracted from the raw training logs;
 * `dataArchive.csv`: archive-specific data extracted from the raw training logs;
 * `dataQDScores.csv`: QD-Score and Coverage of the archives during training;
 * `feetContactArchive`: feet contact values of the individuals of the Walker2D archives, used to create `dataMapElitesMapping.csv`;
-* `dataMapElitesMapping.csv`: data used by `_resultsMapArchive.ipynb` to map one archive into another;
+* `dataMapElitesMapping.csv`: data used to map one archive into another (Fig. 8 and 19 to 23);
 * `sumup_rl_results.csv`: data from PPO and SAC training, the DRL methods trained with Stable-Baselines3.
 
 In `articleLogs`, each environment has one folder per experiment:
@@ -59,7 +59,7 @@ In `articleLogs`, each environment has one folder per experiment:
 
 ### Full data
 
-The CSV files are enough to create all the figures. The complete logs are only needed to rebuild `data.csv`, `dataArchive.csv` and `dataQDScores.csv`. They are provided in `FullData.zip` (12 GB, 40 GB once extracted), which must be extracted at the root of the repository. It will be published on Zenodo with the final version of this artifact, and the link will be added here.
+The CSV files are enough to create all the figures. The complete logs are only needed to rebuild `data.csv`, `dataArchive.csv` and `dataQDScores.csv` (see [Rebuilding the CSV files](#rebuilding-the-csv-files)). They are provided in `FullData.zip` (12 GB, 40 GB once extracted), which must be extracted at the root of the repository. It will be published on Zenodo with the final version of this artifact, and the link will be added here.
 
 ## Other files and folders
 
@@ -216,30 +216,48 @@ This should achieve a score of 3593.81 on the Ant:
 
 ## Running the analysis
 
-The notebooks of `article_results` need Python 3.12 or later:
+The notebook and the scripts of `article_results` were tested with Python 3.12:
 
 ```shell
 pip install -r requirements.txt
 cd article_results
-jupyter notebook
+jupyter notebook results.ipynb
 ```
 
-`_results.ipynb` reads the CSV files and writes the figures in `exported_results`:
+`results.ipynb` reads the CSV files and writes the figures in `exported_results`. It has one section per figure and table, named as in the article:
 
-| Article | File in `exported_results` | Cell |
+| Article | File in `exported_results` |
+|---|---|
+| Fig. 5 | `mapleTrainingResults.pdf` |
+| Fig. 6 | `mapElitesBoxPlot.pdf` |
+| Fig. 7 | `QD-Score.pdf`, `Coverage.pdf` |
+| Fig. 8 | `archive/archive_seed5_*.pdf` |
+| Fig. 9 | `mainBoxPlot.pdf` |
+| Fig. 11, 12 | `nbActionPrograms.pdf`, `WithOrWithoutCrossover.pdf` |
+| Fig. 13, 14 | `pvalues.pdf`, `effectiveSize.pdf` |
+| Fig. 15 | `featureSelection.pdf` |
+| Fig. 16, 17 | `archiveSizesAS.pdf`, `noveltySearch.pdf` |
+| Fig. 18 | `distanceCorrelationHumanoid.pdf` |
+| Fig. 19 to 23 | `archive/archive_allSeeds_*.pdf` |
+| Tables 2 and 3 | printed in the notebook |
+
+The fonts may differ from the article, depending on those installed.
+
+### Rebuilding the CSV files
+
+The CSV files are already provided. They can be rebuilt with the scripts of `article_results/dataExtraction`:
+
+| Script | Files created | Data needed |
 |---|---|---|
-| Fig. 5 | `mapleTrainingResults.pdf` | 37 |
-| Fig. 6 | `mapElitesBoxPlot.pdf` | 36 |
-| Fig. 7 | `QD-Score.pdf`, `Coverage.pdf` | 39, 41 |
-| Fig. 9 | `mainBoxPlot.pdf` | 34 |
-| Fig. 11, 12 | `nbActionPrograms.pdf`, `WithOrWithoutCrossover.pdf` | 44, 45 |
-| Fig. 13, 14 | `pvalues.pdf`, `effectiveSize.pdf` | 51 |
-| Fig. 15 | `featureSelection.pdf` | 50 |
-| Fig. 16, 17 | `archiveSizesAS.pdf`, `noveltySearch.pdf` | 48, 46 |
-| Fig. 18 | `distanceCorrelationHumanoid.pdf` | 52 |
-| Tables 2 and 3 | printed in the notebook (change `metric` to switch table) | 22 |
+| `extract_data.py` | `data.csv`, `dataArchive.csv` | `FullData.zip` |
+| `extract_qd_scores.py` | `dataQDScores.csv` | `FullData.zip` |
+| `extract_archive_mapping.py` | `dataMapElitesMapping.csv` | `feetContactArchive` (in this repository) |
 
-Cells are counted from 1, text cells included. The fonts may differ from the article, depending on those installed. Figures 8 and 19 to 23 are written in `exported_results/archive` by `_resultsMapArchive.ipynb`.
+```shell
+python article_results/dataExtraction/extract_data.py
+```
+
+By default, the files of `article_results` are replaced. Use `-o <folder>` to write them in another folder. If some logs are missing, nothing is written. With `--cells`, `extract_qd_scores.py` also creates `dataArchiveCells.csv`, which contains the score of each archive cell every 50 generations (about 520 MB). It is not used by the notebook.
 
 ## Notes on the experiments of the article
 
@@ -273,7 +291,7 @@ The article is still under review. These points can be corrected in its final ve
 
 ### How some of the data was obtained
 
-* **QD-Score and Coverage** (`dataQDScores.csv`): computed every 50 generations from the raw archive logs. The QD-Score is the sum of the positive scores in the archive, and the Coverage is the proportion of filled cells. The raw archive logs (`archive_*.csv`) and the intermediate file `dataArchiveCells.csv` are only in `FullData.zip`.
+* **QD-Score and Coverage** (`dataQDScores.csv`): computed every 50 generations from the raw archive logs. The QD-Score is the sum of the positive scores in the archive, and the Coverage is the proportion of filled cells. The raw archive logs (`archive_*.csv`) are only in `FullData.zip`.
 * **Number of instructions** (`data.csv` and `dataArchive.csv`): extracted from the statistics files written during training (`bestPolicyStats.*.md` and `archiveStats_*`), which are also only in `FullData.zip`. The individuals of `dataArchive.csv` are all available as `.dot` files in the `archiveDots_*` folders.
 * **Archive mapping** (`dataMapElitesMapping.csv`): the individuals of the Walker2D archives, saved as `.dot` files, were run in render mode for 20 episodes. Each file of `feetContactArchive` gives, for each cell of an archive, the average score and feet contact values.
 * **Input features used on Ant** (`featureSelection.pdf`): counted by hand from the policies. For each run with the NbInstructions descriptor, the policy is the one with the fewest instructions among those within 5% of the best score of the archive, which is why the scores differ from the training logs. The policies are, in the order of the figure, `out_best_<id.seed>.p4.ant.dot` with `<id>`: 28.3, 2634.2, 397.5, 217.4, 1783.0, 749.9, 597.7, 873.1, 1773.8 and 2398.6. The individuals were decoded by hand, starting from the code generated by Gegelati.
