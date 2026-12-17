@@ -25,7 +25,7 @@ void printUsage(const char* programName) {
         << "  -x <xmlFile>              MuJoCo XML file (default: 'mujoco_models/<usecase>.xml'\n"
         << "  -t <nbThreads>            Number of threads (default: value of the parameter file)\n"
         << "  -g <saveAllGenDotFiles>   Save all generation DOT files, can be expensive for memory on long trainings (1 or 0, default: 1)\n"
-        << "  -d <descriptorTypeStr>    Descriptor types: 'ActionValues', 'NbInstr', 'FeetContact' (default: '', is tournament selection).\nMultiple can be used if seperated by comme like 'ActionValues,NbInstr'\n"
+        << "  -d <descriptorTypeStr>    Descriptor types: 'ActionValues', 'NbInstr', 'FeetContact' (default: '', is tournament selection).\nMultiple can be used if separated by commas like 'ActionValues,NbInstr'\n"
         << "  -r <reproduceResults>     Reproduce TELO results: overrides nbActionEdgeInit, nbGenerations and stepValidation of the parameter file (1 or 0, default: 1)\n"
         << "  --cvt <useCVT>            Use CVT Map-Elites (1 or 0, default: 1)\n"
         << "  --scvt <sizeCVT>          CVT archive size (default: 1000, or 3000 for ant and 5000 for humanoid when reproducing TELO results)\n"

@@ -32,7 +32,7 @@ Two additional experiments are performed:
 
 The data used in the article is stored in the `article_results` folder and contains the following folders/files:
 
-* `articleLogs`: raw training logs from the training of the five MuJoCo environments. Some logs have been removed, such as the raw archive logs, due to storage constraints;
+* `articleLogs`: raw training logs from the training of the five MuJoCo environments. The largest files, such as the raw archive logs, are not in this repository due to storage constraints, but are in `FullData.zip` (see [Full data](#full-data));
 * `exported_results`: results and figures used in the article;
 * `videoLabCompressed`: videos showing the behaviors achieved by MAPLE on the MuJoCo environments;
 * `_results.ipynb`: main notebook used to analyze the logs;
@@ -40,6 +40,7 @@ The data used in the article is stored in the `article_results` folder and conta
 * `data.csv`: main data extracted from the raw training logs;
 * `dataArchive.csv`: archive-specific data extracted from the raw training logs;
 * `dataQDScores.csv`: QD-Score and Coverage of the archives during training;
+* `feetContactArchive`: feet contact values of the individuals of the Walker2D archives, used to create `dataMapElitesMapping.csv`;
 * `dataMapElitesMapping.csv`: data used by `_resultsMapArchive.ipynb` to map one archive into another;
 * `sumup_rl_results.csv`: data from PPO and SAC training, the DRL methods trained with Stable-Baselines3.
 
@@ -56,7 +57,11 @@ In `articleLogs`, each environment has one folder per experiment:
 | `MAP_ELITES_ACTION_VALUES_s1000`, `_s2000`, `_s10000` | ME with AV, other archive sizes (Humanoid, appendix) |
 | `NOVELTY_FeetContact`, `_ActionValues`, `_NbInstr` | NSLC (Walker2D and Humanoid, appendix) |
 
-## Reproducing the results
+### Full data
+
+The CSV files are enough to create all the figures. The complete logs are only needed to rebuild `data.csv`, `dataArchive.csv` and `dataQDScores.csv`. They are provided in `FullData.zip` (12 GB, 40 GB once extracted), which must be extracted at the root of the repository. It will be published on Zenodo with the final version of this artifact, and the link will be added here.
+
+## Other files and folders
 
 The other files/folders concern the reproduction of the results:
 
@@ -133,7 +138,7 @@ Options:
   -x <xmlFile>              MuJoCo XML file (default: 'mujoco_models/<usecase>.xml')
   -t <nbThreads>            Number of threads (default: value of the parameter file)
   -g <saveAllGenDotFiles>   Save all generation DOT files, can be expensive for memory on long trainings (1 or 0, default: 1)
-  -d <descriptorTypeStr>    Descriptor types: 'ActionValues', 'NbInstr', 'FeetContact' (default: 'None', is tournament selection). Multiple can be used if seperated by comme like 'ActionValues,NbInstr'
+  -d <descriptorTypeStr>    Descriptor types: 'ActionValues', 'NbInstr', 'FeetContact' (default: 'None', is tournament selection). Multiple can be used if separated by commas like 'ActionValues,NbInstr'
   -r <reproduceResults>     Reproduce TELO results: overrides nbActionEdgeInit, nbGenerations and stepValidation of the parameter file (1 or 0, default: 1)
   --cvt <useCVT>            Use CVT Map-Elites (1 or 0, default: 1)
   --scvt <sizeCVT>          CVT archive size (default: 1000, or 3000 for ant and 5000 for humanoid when reproducing TELO results)
@@ -261,15 +266,16 @@ The article is still under review. These points can be corrected in its final ve
 * **Initial program size**: programs are initialized with 1 to 20 instructions. The article says 10, which is the average.
 * **Tournament selection**: the population contains 1000 individuals. At each generation, the best 500 are kept (`ratioSavedRoots = 0.5`) and 500 new ones are created, whereas MAP-Elites creates 1000. This will be changed but, considering the convergence of the runs, we do not expect the results to change.
 * **Evaluations per individual**: with `maxNbEvaluationPerPolicy = 3`, the individuals of two experiments (ActionValues descriptors on Hopper and Walker2D) are evaluated on 3 episodes only and never re-evaluated. In the other experiments, surviving individuals are re-evaluated until they reach at least 20 episodes. This is being changed.
-* **Humanoid with tournament selection**: 30 runs were made instead of 10. The 20 additional runs were launched to check whether the tournament could sometimes reach the high scores obtained with MAP-Elites. None did: the best run reaches 1088. The article reports 860.6 (67), computed from 29 of these runs (seed 15 is missing from `data.csv`). The score is 863.7 (68) with the 30 runs, and 845.9 (59) with seeds 0 to 9 only.
-* **NSLC and archive size experiments** (Fig. 16 and 17): for the NSLC runs and the archive sizes 1000, 2000 and 10000, the scores are training scores, while the other methods use validation scores. During these runs, due to a bug, the validation repeated a single episode instead of 20 different ones, so its scores were not reliable. This is now fixed in the code, and the training was not affected. In `data.csv`, the validation score of these runs is replaced by the training score. In the other experiments, the training score of the best individual is higher than its validation score (by about 1 to 7% on Walker2D and 8 to 18% on Humanoid), so this comparison favors the NSLC runs and these archive sizes. Their results nevertheless remain lower than those they are compared with, so the claims stay valid. Depending on the available resources, we will rerun these experiments.
-* **Archive size 10000** (Fig. 16): 6 of the 10 runs stopped before generation 10000 due to a time limit on the HPC cluster (seeds 2, 3, 4, 5, 8 and 9, between generations 8400 and 9735). Their last available generation is used. Seed 8 is not in `data.csv`, so the figure uses 9 runs.
+* **Humanoid with tournament selection**: 30 runs were made instead of 10. The 20 additional runs were launched to check whether the tournament could sometimes reach the high scores obtained with MAP-Elites. None did: the best run reaches 1088. The article reports 860.6 (67), computed from 29 of these runs, because a corrupted line in the log of seed 15 prevented it from being loaded. This is fixed: `data.csv` and the figures of `exported_results` now use the 30 runs, with a score of 863.7 (68). It is 845.9 (59) with seeds 0 to 9 only. The figures containing the Humanoid tournament therefore differ slightly from the article, and the p-values change by 0.001 at most, without changing which comparisons are significant.
+* **NSLC and archive size experiments** (Fig. 16 and 17): for the NSLC runs and the archive sizes 1000, 2000 and 10000, the scores are training scores, while the other methods use validation scores. During these runs, due to a bug, the validation repeated a single episode instead of 20 different ones, so its scores were not reliable. This is now fixed in the code, and the training was not affected. In `data.csv`, the validation score of these runs is replaced by the training score. In the other experiments, the training score of the best individual is higher than its validation score (by about 1 to 7% on Walker2D and 8 to 18% on Humanoid), so this comparison favors the NSLC runs and these archive sizes. Even so, NSLC is never significantly better than MAP-Elites with the same descriptor, and no other archive size is significantly better than the size of 5000 used in the article (Mann-Whitney U test), so the claims stay valid. Depending on the available resources, we will rerun these experiments.
+* **Archive size 10000** (Fig. 16): 6 of the 10 runs stopped before generation 10000 due to a time limit on the HPC cluster (seeds 2, 3, 4, 5, 8 and 9, between generations 8400 and 9735). Their last available generation is used. The figure of the article uses 9 runs, because seed 8 was not loaded correctly. This is fixed: `data.csv` and `archiveSizesAS.pdf` now use the 10 runs, and the mean score goes from 1910.5 to 1838.9.
 * **Humanoid observations**: the observation space has 376 dimensions, not 348. This is only a typo in the article.
 
 ### How some of the data was obtained
 
-* **QD-Score and Coverage** (`dataQDScores.csv`): computed every 50 generations from the raw archive logs. The QD-Score is the sum of the positive scores in the archive, and the Coverage is the proportion of filled cells. The raw archive logs (`archive_*.csv`) and the intermediate file `dataArchiveCells.csv` are not included due to storage constraints, so `dataQDScores.csv` cannot be rebuilt from this repository.
-* **Number of instructions** (`data.csv` and `dataArchive.csv`): extracted from the statistics files written during training (`bestPolicyStats.*.md` and `archiveStats_*`), which are not included for the same reason. The individuals of `dataArchive.csv` are all available as `.dot` files in the `archiveDots_*` folders.
+* **QD-Score and Coverage** (`dataQDScores.csv`): computed every 50 generations from the raw archive logs. The QD-Score is the sum of the positive scores in the archive, and the Coverage is the proportion of filled cells. The raw archive logs (`archive_*.csv`) and the intermediate file `dataArchiveCells.csv` are only in `FullData.zip`.
+* **Number of instructions** (`data.csv` and `dataArchive.csv`): extracted from the statistics files written during training (`bestPolicyStats.*.md` and `archiveStats_*`), which are also only in `FullData.zip`. The individuals of `dataArchive.csv` are all available as `.dot` files in the `archiveDots_*` folders.
+* **Archive mapping** (`dataMapElitesMapping.csv`): the individuals of the Walker2D archives, saved as `.dot` files, were run in render mode for 20 episodes. Each file of `feetContactArchive` gives, for each cell of an archive, the average score and feet contact values.
 * **Input features used on Ant** (`featureSelection.pdf`): counted by hand from the policies. For each run with the NbInstructions descriptor, the policy is the one with the fewest instructions among those within 5% of the best score of the archive, which is why the scores differ from the training logs. The policies are, in the order of the figure, `out_best_<id.seed>.p4.ant.dot` with `<id>`: 28.3, 2634.2, 397.5, 217.4, 1783.0, 749.9, 597.7, 873.1, 1773.8 and 2398.6. The individuals were decoded by hand, starting from the code generated by Gegelati.
 * **Distances between Humanoid behaviors** (`distanceCorrelationHumanoid.pdf`): the six points written in the notebook are the ActionValues descriptors (one value per action) of the six archive cells containing the viable individuals, from the run with the ActionValues descriptor and seed 5 (cells 779, 1149, 2730, 3008, 3776 and 3857).
 * **Comparison with Gymnasium**: the C++ environments use the MuJoCo library and the XML models of Gymnasium (only the camera and the colors differ, for Hopper and Ant). To validate them, policies trained in C++ were manually translated into Python and evaluated in the original Gymnasium environments, with equivalent results.
