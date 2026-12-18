@@ -20,7 +20,7 @@
 	// reached, possibly after several generations, the score of the root will be
 	// fixed, and no further evaluation will be done.
 	// "maxNbEvaluationPerPolicy" : 1000, // Default value
-	"maxNbEvaluationPerPolicy" : 3,
+	"maxNbEvaluationPerPolicy" : 20,
 	"mutation" : 
 	{
 		"prog" : 
@@ -153,12 +153,13 @@
 	// When undefined in the json file, this parameter is automatically set to the
 	// number of cores of the CPU.
 	// /* "nbThreads" : 0,*/ // Commented by default
-	"nbThreads" : 64,
+	"nbThreads" : 16,
 	"selection" : 
 	{
 		// Selection mode used. Available modes are:
 		//   - "truncation"
 		//   - "tournament"
+		//   - "mapElites"
 		// "_selectionMode" : Truncation, // Default value
 		"_selectionMode" : "mapElites",
 		"tournament" : 
