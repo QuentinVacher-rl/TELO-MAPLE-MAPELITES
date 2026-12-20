@@ -301,7 +301,7 @@ The article is still under review. These points can be corrected in its final ve
 
 ## License
 
-* **Code**: MIT License, see `LICENSE`.
+* **Code**: CeCILL-C license, see `LICENSE`.
 * **Data, figures and videos** (`article_results`): [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 * **XML models** (`mujoco_models`): from Gymnasium, under the MIT License, see `mujoco_models/LICENSE`.
 * **Dependencies**: MuJoCo (Apache 2.0) and Gegelati are not included in this repository. They are downloaded by the installation scripts and keep their own licenses.
